@@ -1,6 +1,6 @@
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=s=>document.querySelector(s);
 /* ======== v13.5 core: storage, migrations, error log, render pipeline ======== */
-const APP_VER='13.5',SCHEMA=2;
+const APP_VER='14.0',SCHEMA=2;
 /* The browser's saved-data key. Pages opened with ?pmkey=peakTest... use a separate test store, so tests can never touch real data. */
 const key=(()=>{let t='';try{t=new URLSearchParams(location.search).get('pmkey')||''}catch{}return /^peakTest[A-Za-z0-9_-]{0,30}$/.test(t)?t:'peakModeLifetimeV1'})();
 const REAL=key==='peakModeLifetimeV1',ns=b=>REAL?b:key+'_'+b,PHOTO_DB=REAL?'peakPhotos':'peakPhotos_'+key;

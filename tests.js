@@ -106,7 +106,17 @@ async function runAll(){
  await check('every screen can be drawn without errors',()=>{S.ev('renderToday();renderGym();renderFood();renderHistory()')});
  S.done();
 
- group('7. Test safety');
+ group('7. Charts and dashboard');
+ S=await fresh();S.ev(READY);
+ await check('ring chart draws one track and one arc per ring, and ignores impossible values',()=>{const svg=S.ev("PMviz.rings([{p:.5},{p:2},{p:-1},{p:NaN}],{size:180})");expect((svg.match(/class="vzr"/g)||[]).length===2,'arcs: '+(svg.match(/class="vzr"/g)||[]).length);expect((svg.match(/<circle/g)||[]).length===6,'circles')});
+ await check('bar chart draws one bar per value',()=>expect((S.ev("PMviz.bars([1,2,3,0,5,6,7],{labels:'MTWTFSS'.split('')})").match(/class="vzb"/g)||[]).length===6,'empty day should have no bar'));
+ await check('trend chart needs two points, then draws a line',()=>{expect(S.ev("PMviz.area([80])").includes('at least two'));expect(S.ev("PMviz.area([80,79.5,79])").includes('class="vzl"'))});
+ await check('daily completion = workout 30% + meals 30% + water 20% + check-in 20%',()=>{S.ev("db.checks[today()]=[1];db.eaten[today()]=[];db.water[today()]=0;delete db.checkins[today()]");expect(Math.abs(S.ev("PMday(new Date()).p")-.3)<1e-9,'workout only');S.ev("db.water[today()]=1500;db.checkins[today()]={sleep:7}");expect(Math.abs(S.ev("PMday(new Date()).p")-.6)<1e-9,'+water half +check-in = '+S.ev("PMday(new Date()).p"))});
+ await check('the dashboard shows the same percentage as the calculation',()=>{S.ev("renderToday()");const t=S.ev("document.querySelector('#home .dh-ring b').textContent");expect(parseInt(t,10)===60,'shows '+t)});
+ await check('the daily question is not shown on the dashboard until you open it',()=>{const z=S.ev("PMlearn.quizFor(today()).q");expect(!S.ev("document.querySelector('#home').textContent").includes(z),'question visible');expect(S.ev("document.querySelectorAll('#home [data-qa]').length")===0,'answer buttons visible')});
+ S.done();
+
+ group('8. Test safety');
  await check('your real data was not changed by these tests',()=>expect(localStorage.getItem('peakModeLifetimeV1')===realBefore,'real data changed!'));
  Object.keys(localStorage).filter(k=>k.startsWith('peakTest')).forEach(k=>localStorage.removeItem(k));
  const f=results.filter(r=>!r.ok);$('#sum').textContent=f.length?`❌ ${f.length} of ${results.length} checks failed`:`✅ All ${results.length} checks passed`;$('#sum').style.color=f.length?'#ff8a65':'#bde87a';

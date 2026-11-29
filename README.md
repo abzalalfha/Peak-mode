@@ -137,3 +137,12 @@ After uploading v2 to GitHub, close and reopen the app once or twice so the new 
 - **Support tools.** Settings now shows the app version and has "Copy diagnostics for support". The report contains no personal data (no name, meals, photos or measurements). The last 20 problems are logged on the device.
 - **Self-test page.** Open `tests.html` and press "Run all tests". 51 checks run against a throw-away test store; your real data is never touched.
 - New files: `diag.js`, `tests.html`, `tests.js`, `ARCHITECTURE.md`. Cache `peak-mode-v13-5`.
+
+## v14.0 — Complete redesign
+- **New look everywhere.** Dark glass cards, your lime accent (all six themes still work), Montserrat headings bundled in the app so it looks the same offline, a labelled bottom bar and a clean header with page titles.
+- **New Today dashboard.** A three-ring progress hero (calories, protein, water) with a daily completion percentage, today's workout card, next meal, a hydration ring with one-tap +250 ml, a seven-day ring week, a readiness gauge from your recovery check-in, then the knowledge tip. The daily question is no longer asked on the dashboard: it opens from a "Daily challenge" tile when you choose.
+- **Charts built from your own data.** Train: training volume. Run: weekly distance bars, longest, time, average run pace and a route thumbnail for every activity. Eat: calories left with rings. Progress: seven-day completion bars, a weight trend chart, water and checklist rings. Coach: a readiness gauge. Workouts show a progress segment per exercise.
+- **Same features.** Nothing was removed. Element ids that tests rely on stayed the same.
+- Daily completion = workout 30% + meals ticked 30% + water 20% + recovery check-in 20%. The four chips under the ring show which parts are done.
+- Fix: weekly run totals now refresh right after an activity is saved or deleted.
+- New files: `design.css`, `viz.js`, `shell.js`, `screens.js`, `montserrat.woff`, `OFL-Montserrat.txt`. Cache `peak-mode-v14`.

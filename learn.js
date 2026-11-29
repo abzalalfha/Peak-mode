@@ -8,23 +8,29 @@ const QS=stride(D.QUIZ.length),TS=stride(D.TIPS.length);
 const L=()=>{const l=db.learn||(db.learn={});if(!l.a||typeof l.a!=='object')l.a={};['streak','best'].forEach(k=>{if(!Number.isFinite(l[k]))l[k]=0});if(typeof l.last!=='string')l.last='';if(!Number.isFinite(l.seed))l.seed=Math.floor(Math.random()*997);return l};
 const epoch=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5)};
 const qIndex=day=>(day*QS+L().seed)%D.QUIZ.length,tipIndex=(day,k)=>(day*TS+L().seed+k)%D.TIPS.length;
-let tipShift=0,qOpen=false,qWhy=false,restK=0;
+let tipShift=0,restK=0;
 /* ---- daily quiz ---- */
 function quizFor(t){const i=qIndex(epoch(t)),q=D.QUIZ[i],pos=(i*5+3)%4,o=q.slice(2,5);o.splice(pos,0,q[1]);return{i,q:q[0],opts:o,pos,why:q[5],cat:q[6]}}
 function answer(k){const t=today(),l=L();if(l.a[t])return;const z=quizFor(t),ok=k===z.pos;l.a[t]={q:z.i,c:ok?1:0,x:k};
  const gap=l.last?epoch(t)-epoch(l.last):0;
  l.streak=!l.last?1:gap<=1?l.streak+1:Math.max(1,Math.ceil(l.streak/2)); /* a missed day halves the streak instead of erasing it */
- l.best=Math.max(l.best,l.streak);l.last=t;save();qOpen=false;qWhy=true;renderToday()}
+ l.best=Math.max(l.best,l.streak);l.last=t;save();if(E('#qsheet')&&!E('#qsheet').hidden)drawQuiz();renderToday()}
 const stats=()=>{const l=L(),a=Object.values(l.a),n=a.length,c=a.filter(x=>x.c).length;return{n,c,pct:n?Math.round(100*c/n):0,streak:l.streak,best:l.best}};
+const SV={book:'<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg>',q:'<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1 1-1.1 1.8M12 17h.01"/></svg>',chev:'<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'};
+/* Learn on Today: a calm knowledge tip, and a daily challenge you open on purpose (it never pops up by itself). */
 function homeHTML(){const st=db.settings||{},t=today(),day=epoch(t);let h='';
- if(st.knowledge!==false){const tp=D.TIPS[tipIndex(day,tipShift)];h+=`<article class="card learn"><small>TODAY'S KNOWLEDGE · ${esc(tp[0]).toUpperCase()}</small><b>${esc(tp[1])}</b><p>${esc(tp[2])}</p><div class="lrow2"><button class="link" data-l="guide">Muscle guide</button><button class="link" data-l="tip">Another tip</button></div></article>`}
- if(st.quiz!==false){const z=quizFor(t),a=L().a[t],s=stats();
-  if(!a)h+=`<article class="card learn"><small>DAILY QUESTION · ${esc(z.cat).toUpperCase()}${s.streak?` · STREAK ${s.streak}`:''}</small><b>${esc(z.q)}</b>${qOpen?`<div class="qopts">${z.opts.map((o,k)=>`<button data-qa="${k}">${esc(o)}</button>`).join('')}</div>`:'<div class="lrow2"><button class="primary" data-l="qopen">Answer</button></div>'}</article>`;
-  else h+=`<article class="card learn"><small>DAILY QUESTION · ${a.c?'CORRECT':'ANSWERED'} · STREAK ${s.streak}</small><b>${esc(z.q)}</b>${qWhy?`<div class="qopts">${z.opts.map((o,k)=>`<button disabled class="${k===z.pos?'ok':k===a.x?'bad':''}">${esc(o)}</button>`).join('')}</div><p class="hint"><b>${a.c?'Correct.':'Not quite.'}</b> ${esc(z.why)}</p><p class="hint">Missing a day only halves your streak. Come back tomorrow for a new question.</p>`:''}<div class="lrow2"><button class="link" data-l="why">${qWhy?'Hide answer':'Show answer'}</button><button class="link" data-l="guide">Quiz stats</button></div></article>`}
+ if(st.knowledge!==false){const tp=D.TIPS[tipIndex(day,tipShift)];h+=`<section class="card learn"><div class="lhead"><span class="tico">${SV.book}</span><small>DID YOU KNOW · ${esc(tp[0]).toUpperCase()}</small></div><b>${esc(tp[1])}</b><p>${esc(tp[2])}</p><div class="lrow2"><button class="link" data-l="tip">Another tip</button><button class="link" data-l="guide">Muscle guide</button></div></section>`}
+ if(st.quiz!==false){const a=L().a[t],s=stats();h+=`<button class="tile chal" data-l="quiz"><span class="tico">${SV.q}</span><div><small>DAILY CHALLENGE</small><b>${a?'Answered today':'Test your knowledge'}</b><em>${a?(a.c?'Correct':'See the answer'):'1 question · about 30 seconds'}${s.streak?` · streak ${s.streak}`:''}</em></div>${SV.chev}</button>`}
  return h}
-E('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.qa!==undefined)return answer(+b.dataset.qa);
- const a=b.dataset.l;if(a==='guide')return openGuide();if(a==='tip'){tipShift++;return renderToday()}if(a==='qopen'){qOpen=true;return renderToday()}if(a==='why'){qWhy=!qWhy;return renderToday()}});
+/* the question opens in a sheet, only when you tap the challenge */
+function sheet(){let s=E('#qsheet');if(!s){document.body.insertAdjacentHTML('beforeend','<div id="qsheet" hidden><div class="qbk" data-q="close"></div><div class="qcard" role="dialog" aria-modal="true" aria-label="Daily question"><div class="qgrab"></div><div id="qbody"></div></div></div>');s=E('#qsheet');
+  s.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-qa]');if(!b)return;if(b.dataset.qa!==undefined)return answer(+b.dataset.qa);if(b.dataset.q==='close')closeQuiz()})}return s}
+function drawQuiz(){const t=today(),z=quizFor(t),a=L().a[t],s=stats();
+ E('#qbody').innerHTML=`<small class="eyebrow">DAILY QUESTION · ${esc(z.cat).toUpperCase()}${s.streak?` · STREAK ${s.streak}`:''}</small><h3>${esc(z.q)}</h3><div class="qopts">${z.opts.map((o,k)=>a?`<button disabled class="${k===z.pos?'ok':k===a.x?'bad':''}">${esc(o)}</button>`:`<button data-qa="${k}">${esc(o)}</button>`).join('')}</div>${a?`<p class="hint"><b>${a.c?'Correct.':'Not quite.'}</b> ${esc(z.why)}</p><p class="hint">Missing a day only halves your streak. A new question arrives tomorrow.</p><button class="primary" data-q="close">Done</button>`:'<button class="link" data-q="close">Maybe later</button>'}`}
+function openQuiz(){sheet().hidden=false;document.body.style.overflow='hidden';drawQuiz()}
+function closeQuiz(){const s=E('#qsheet');if(s)s.hidden=true;document.body.style.overflow='';renderToday()}
+E('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.l;
+ if(a==='guide')return openGuide();if(a==='tip'){tipShift++;return renderToday()}if(a==='quiz')return openQuiz()});
 /* ---- exercise knowledge during rest ---- */
 let R={name:'',tab:'muscles',sel:''};
 const info=name=>{const n=String(name).toLowerCase();return RULES.find(r=>r.re.test(n))||null};
@@ -58,6 +64,6 @@ E('#tStart').closest('label').insertAdjacentHTML('afterend','<label class="check
 E('#settings').addEventListener('click',()=>{const s=db.settings||{};E('#tKnow').checked=s.knowledge!==false;E('#tQuiz').checked=s.quiz!==false});
 E('#tKnow').onchange=e=>{(db.settings||(db.settings={})).knowledge=e.target.checked;save();renderToday()};
 E('#tQuiz').onchange=e=>{(db.settings||(db.settings={})).quiz=e.target.checked;save();renderToday()};
-window.PMlearn={homeHTML,mountRest,info,answer,stats,quizFor,openGuide};
+window.PMlearn={homeHTML,mountRest,info,answer,stats,quizFor,openGuide,openQuiz,closeQuiz};
 renderToday();
 })();

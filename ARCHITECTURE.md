@@ -1,4 +1,4 @@
-# PEAK MODE: how the app is built (v13.5)
+# PEAK MODE: how the app is built (v14.0)
 
 Plain web app (PWA). No build step, no server. Files are served as they are by GitHub Pages. All user data lives in the browser on the device.
 
@@ -7,6 +7,9 @@ Plain web app (PWA). No build step, no server. Files are served as they are by G
 |---|---|
 | `index.html`, `styles.css`, `extras.css`, `ui.css` | Page structure and styling |
 | `logo.js` | Logo shapes (inline SVG and canvas drawing) |
+| `viz.js` | Chart helpers: `PMviz.rings`, `gauge`, `bars`, `area`, `route` (inline SVG, follow the theme colours) |
+| `design.css`, `montserrat.woff` | Design system (cards, dock, rings, sheets) and the bundled Montserrat heading font (SIL Open Font License, see `OFL-Montserrat.txt`) |
+| `shell.js`, `screens.js` | Header buttons and page titles; the visual header on each screen (training volume, weekly distance, nutrition rings, progress charts, readiness gauge) |
 | `app.js` | Core: saved data, migrations, error log, render pipeline, built-in 7-day menu and gym program |
 | `extras.js` | Photos (IndexedDB), meal timeline, recipes, charts |
 | `music.js` | Themes, playlists, your own MP3s |
@@ -37,6 +40,13 @@ Scripts load in the order listed in `index.html`. Later files may use anything d
 
 ## Drawing screens
 `renderToday`, `renderGym`, `renderFood` and `renderHistory` draw a base screen and then run extra steps. A module adds a step with `PMR.on('today', fn)` (or `gym`, `food`, `history`). Steps run in script-load order. Do not wrap or replace these functions.
+
+## Design rules
+- Colours come from the theme variables (`--green` accent, `--panel`, `--text`) plus `--r2` and `--r3` for secondary rings. Never hard-code a colour in a screen; every theme must still work.
+- Draw charts only with `PMviz`. Use `PMviz.box(svg, centerHtml)` to put text inside a ring. Animations stop automatically for people who turned on reduced motion.
+- The home screen is `draw()` in `flow.js`. Daily completion is `PMday(date)`: workout 30%, meals 30%, water 20%, check-in 20%. Change the weights in one place and tell users.
+- A screen header is a function in `screens.js` that fills a card; register it with the existing steps in `all()`.
+- Keep element ids (`#hStart`, `#hWater`, `#dock`, `nav [data-page]`) stable: tests and older code depend on them.
 
 ## Content (Learn)
 - `PMDATA.QUIZ` and `PMDATA.TIPS` are append-only: add at the end, never reorder or delete (saved answers refer to positions).
