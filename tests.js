@@ -7,8 +7,8 @@ function group(n){grp=n;const h=document.createElement('h2');h.textContent=n;$('
 const expect=(c,m)=>{if(!c)throw new Error(m||'check failed')};
 async function check(name,fn){try{await fn();row(true,name)}catch(e){row(false,name,e&&e.message||String(e))}}
 function cleanup(id){Object.keys(localStorage).filter(k=>k===id||k.startsWith(id+'_')).forEach(k=>localStorage.removeItem(k));try{indexedDB.deleteDatabase('peakPhotos_'+id)}catch{}}
-async function fresh(seed){const id='peakTest'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);if(seed!==undefined)localStorage.setItem(id,seed);
- const f=$('#app');await new Promise(res=>{f.onload=()=>res();f.src='index.html?pmkey='+id});await sleep(250);const w=f.contentWindow;
+async function fresh(seed,q=''){const id='peakTest'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);if(seed!==undefined)localStorage.setItem(id,seed);
+ const f=$('#app');await new Promise(res=>{f.onload=()=>res();f.src='index.html?pmkey='+id+q});await sleep(250);const w=f.contentWindow;
  return{id,w,ev:c=>w.eval(c),done:()=>cleanup(id)}}
 const READY="db.onboarded=true;db.name='Test';db.profile={age:30,height:175,weight:80,sex:'m',act:1.55,goal:'muscle'};db.plan={where:'gym',eq:[],types:['strength'],days:6,mins:60,lvl:'i'};db.prefs={diet:'non',meals:4,region:'',allergies:'',budget:'',limits:'',areas:[]};db.swaps={};save()";
 const WEEK="JSON.stringify([0,1,2,3,4,5,6].map(i=>{const w=workoutFor(new Date(2026,10,23+i));return{t:w[0],n:w[2].length,d:w[1],ex:w[2].map(e=>[e[0],e[1]])}}))";
@@ -116,7 +116,22 @@ async function runAll(){
  await check('the daily question is not shown on the dashboard until you open it',()=>{const z=S.ev("PMlearn.quizFor(today()).q");expect(!S.ev("document.querySelector('#home').textContent").includes(z),'question visible');expect(S.ev("document.querySelectorAll('#home [data-qa]').length")===0,'answer buttons visible')});
  S.done();
 
- group('8. Test safety');
+ group('8. Daily pop-up (question, then knowledge, once a day)');
+ const seedUser=(extra={})=>J(Object.assign({onboarded:true,startDate:'2020-01-01'},extra));
+ S=await fresh(seedUser(),'&popup=1');await sleep(1400);const DD=()=>S.w.document;
+ await check('it opens by itself when the app opens on the main dashboard',()=>expect(!DD().querySelector('#dpop').hidden,'pop-up not open'));
+ await check('flow: choose an answer, submit, see the result, then a knowledge card, then Done',async()=>{expect(DD().querySelector('[data-dp=submit]').disabled,'submit should wait for a choice');DD().querySelector('[data-dp=opt]').click();await sleep(120);DD().querySelector('[data-dp=submit]').click();await sleep(200);expect(DD().querySelector('.dp-res'),'no result');DD().querySelector('[data-dp=next]').click();await sleep(120);expect(DD().querySelector('.dp-know'),'no knowledge card');DD().querySelector('[data-dp=done]').click();await sleep(120);expect(DD().querySelector('#dpop').hidden,'still open')});
+ await check('it does not come back the same day, even after a reload',async()=>{S.w.location.reload();await sleep(1800);expect(DD().querySelector('#dpop')===null||DD().querySelector('#dpop').hidden,'came back')});
+ await check('the header button stays available but its waiting dot is gone',()=>expect(!DD().querySelector('#learnBtn').hidden&&DD().querySelector('#learnBtn .dot').hidden,'button state'));
+ S.done();
+ S=await fresh(seedUser({startDate:ymdAgo(0)}),'&popup=1');await sleep(1400);
+ await check('a brand-new user gets a calm first day: no automatic pop-up, but the button shows a dot',()=>expect(S.w.document.querySelector('#dpop')===null||S.w.document.querySelector('#dpop').hidden,'popped up')&&expect(!S.w.document.querySelector('#learnBtn .dot').hidden,'no dot'));
+ S.done();
+ S=await fresh(seedUser({settings:{quiz:false,knowledge:false}}),'&popup=1');await sleep(1400);
+ await check('with both pop-up settings off, nothing pops up and the button is hidden',()=>expect((S.w.document.querySelector('#dpop')===null||S.w.document.querySelector('#dpop').hidden)&&S.w.document.querySelector('#learnBtn').hidden,'visible'));
+ S.done();
+
+ group('9. Test safety');
  await check('your real data was not changed by these tests',()=>expect(localStorage.getItem('peakModeLifetimeV1')===realBefore,'real data changed!'));
  Object.keys(localStorage).filter(k=>k.startsWith('peakTest')).forEach(k=>localStorage.removeItem(k));
  const f=results.filter(r=>!r.ok);$('#sum').textContent=f.length?`❌ ${f.length} of ${results.length} checks failed`:`✅ All ${results.length} checks passed`;$('#sum').style.color=f.length?'#ff8a65':'#bde87a';

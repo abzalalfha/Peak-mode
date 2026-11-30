@@ -146,3 +146,10 @@ After uploading v2 to GitHub, close and reopen the app once or twice so the new 
 - Daily completion = workout 30% + meals ticked 30% + water 20% + recovery check-in 20%. The four chips under the ring show which parts are done.
 - Fix: weekly run totals now refresh right after an activity is saved or deleted.
 - New files: `design.css`, `viz.js`, `shell.js`, `screens.js`, `montserrat.woff`, `OFL-Montserrat.txt`. Cache `peak-mode-v14`.
+
+## v14.1 — Daily pop-up
+- The daily question and the knowledge tip are no longer cards at the bottom of the dashboard. They now arrive as **one pop-up on the main dashboard, once a day, when you open the app**: question, then Submit, then the result with a short explanation, then a fitness or nutrition fact, then Done. A new question arrives the next day.
+- A bulb button in the header reopens today's pop-up any time (with a dot while it is still waiting). Skipping with the X counts as seen for the day. A brand-new user gets a calm first day without the automatic pop-up.
+- Settings: "Daily pop-up: quiz question" and "Daily pop-up: knowledge tip" can each be switched off. The muscle guide is opened from the knowledge card and from the rest-time card.
+- Quiz progress and the "seen today" marker are included in backups.
+- Cache `peak-mode-v14-1`.

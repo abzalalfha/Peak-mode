@@ -1,4 +1,4 @@
-# PEAK MODE: how the app is built (v14.0)
+# PEAK MODE: how the app is built (v14.1)
 
 Plain web app (PWA). No build step, no server. Files are served as they are by GitHub Pages. All user data lives in the browser on the device.
 
@@ -47,6 +47,13 @@ Scripts load in the order listed in `index.html`. Later files may use anything d
 - The home screen is `draw()` in `flow.js`. Daily completion is `PMday(date)`: workout 30%, meals 30%, water 20%, check-in 20%. Change the weights in one place and tell users.
 - A screen header is a function in `screens.js` that fills a card; register it with the existing steps in `all()`.
 - Keep element ids (`#hStart`, `#hWater`, `#dock`, `nav [data-page]`) stable: tests and older code depend on them.
+
+## Daily pop-up
+- `learn.js` opens one pop-up a day when the app opens on Today: question, then result, then a knowledge card, then Done. It never opens on other tabs, during a workout, onboarding, or a new user's first day. Skipping with the X counts as seen for the day.
+- State is in `db.learn`: `a` (answers by date), `streak`, `best`, `last`, `seen`. A missed day halves the streak.
+- The header bulb button (`#learnBtn`) reopens it any time; a dot shows while today's pop-up is still waiting.
+- Automatic opening is switched off in automated test browsers (`navigator.webdriver`) and in test stores, unless the page is opened with `&popup=1`. Real users are unaffected.
+- Settings: "Daily pop-up: quiz question" and "Daily pop-up: knowledge tip" (both on by default).
 
 ## Content (Learn)
 - `PMDATA.QUIZ` and `PMDATA.TIPS` are append-only: add at the end, never reorder or delete (saved answers refer to positions).
